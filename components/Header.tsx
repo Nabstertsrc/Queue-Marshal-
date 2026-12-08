@@ -144,7 +144,7 @@ const Header: React.FC = () => {
                       </Link>
                     )}
                     {isAndroid && (
-                      <a href="/queue-marshal.apk" download className="flex items-center px-4 py-2.5 text-sm text-primary hover:bg-dark-700 transition-colors">
+                      <a href="https://github.com/Nabstertsrc/Queue-Marshal-/releases/download/v1.2/queue-marshal-1.2.apk" className="flex items-center px-4 py-2.5 text-sm text-primary hover:bg-dark-700 transition-colors">
                         <svg className="mr-3 h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                         Download Android App
                       </a>
@@ -175,7 +175,7 @@ const Header: React.FC = () => {
               Dashboard
             </Link>
             {isAndroid && (
-              <a href="/queue-marshal.apk" download className="block px-3 py-2.5 rounded-lg text-sm font-bold text-primary bg-primary/10 transition-all border border-primary/20">
+              <a href="https://github.com/Nabstertsrc/Queue-Marshal-/releases/download/v1.2/queue-marshal-1.2.apk" className="block px-3 py-2.5 rounded-lg text-sm font-bold text-primary bg-primary/10 transition-all border border-primary/20">
                 <span className="flex items-center">
                   <svg className="mr-3 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                   Download Android App (APK)

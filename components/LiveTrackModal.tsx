@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Task, User } from '../types';
@@ -8,130 +11,63 @@ interface LiveTrackModalProps {
   onClose: () => void;
 }
 
-const mapStyles = [
-  { elementType: "geometry", stylers: [{ color: "#1a1a1a" }] },
-  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#757575" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#1a1a1a" }] },
-  { featureType: "administrative.land_parcel", stylers: [{ visibility: "off" }] },
-  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: "#00D26A" }] },
-  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#242424" }] },
-  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#555555" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1e1e1e" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#303030" }] },
-  { featureType: "road.arterial", elementType: "labels.text.fill", stylers: [{ color: "#555555" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#3a3a3a" }] },
-  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: "#555555" }] },
-  { featureType: "road.local", elementType: "labels.text.fill", stylers: [{ color: "#4a4a4a" }] },
-  { featureType: "transit.line", elementType: "geometry", stylers: [{ color: "#2a2a2a" }] },
-  { featureType: "transit.station", elementType: "geometry", stylers: [{ color: "#242424" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e1a2a" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#3a3a3a" }] },
-];
+const marshalIcon = () =>
+  L.divIcon({
+    className: 'qm-marshal-live',
+    html: `<div style="width:18px;height:18px;border-radius:50%;background:#00D26A;border:3px solid #0D0D0D;box-shadow:0 0 0 8px rgba(0,214,106,.25)"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  });
 
-const animateMarker = (marker: any, newPosition: any, duration: number = 1000) => {
-  const startPosition = marker.getPosition();
-  const startTime = Date.now();
+const youIcon = () =>
+  L.divIcon({
+    className: 'qm-you',
+    html: `<div style="width:14px;height:14px;border-radius:50%;background:#3B82F6;border:3px solid #fff"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+  });
 
-  const animate = () => {
-    const elapsed = Date.now() - startTime;
-    const fraction = elapsed / duration;
-
-    if (fraction < 1) {
-      const lat = startPosition.lat() + (newPosition.lat - startPosition.lat()) * fraction;
-      const lng = startPosition.lng() + (newPosition.lng - startPosition.lng()) * fraction;
-      marker.setPosition({ lat, lng });
-      requestAnimationFrame(animate);
-    } else {
-      marker.setPosition(newPosition);
+/** Keeps both people in view as the marshal moves. */
+function FollowBoth({ points }: { points: Array<[number, number]> }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      map.setView(points[0], 15);
+      return;
     }
-  };
-  requestAnimationFrame(animate);
-};
+    map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 16 });
+  }, [map, JSON.stringify(points)]);
+  return null;
+}
 
 const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
   const { user } = useAuth();
-  const mapRef = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<any | null>(null);
-  const marshalMarkerRef = useRef<any | null>(null);
+  const [marshalLocation, setMarshalLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
-    if (mapRef.current && !map && window.google) {
-      const newMap = new window.google.maps.Map(mapRef.current, {
-        center: task.location,
-        zoom: 15,
-        styles: mapStyles,
-        disableDefaultUI: true,
-        zoomControl: true,
-      });
-      setMap(newMap);
-    }
-  }, [mapRef, map, task.location]);
-
-  useEffect(() => {
-    if (!map || !user?.location || !task.marshalId) return;
-
-    const svgString = `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#00D26A" width="36px" height="36px">
-        <circle cx="12" cy="12" r="10" fill="#00D26A" opacity="0.2"/>
-        <circle cx="12" cy="12" r="6" fill="#00D26A"/>
-        <circle cx="12" cy="12" r="3" fill="#0D0D0D"/>
-      </svg>
-    `;
-
-    const svgIcon = {
-      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgString),
-      scaledSize: new window.google.maps.Size(36, 36),
-      anchor: new window.google.maps.Point(18, 18),
-    };
-
-    // Your location marker
-    new window.google.maps.Marker({
-      position: user.location,
-      map: map,
-      title: 'Your Location',
-      icon: {
-        path: window.google.maps.SymbolPath.CIRCLE,
-        scale: 8,
-        fillColor: "#00D26A",
-        fillOpacity: 0.3,
-        strokeColor: "#00D26A",
-        strokeWeight: 2,
-      },
-    });
-
+    if (!task.marshalId) return;
     const unsubscribe = db.collection('users').doc(task.marshalId).onSnapshot((doc: any) => {
-      const marshalData = doc.data() as User;
-      if (marshalData?.location) {
-        const newPosition = marshalData.location;
-
-        if (!marshalMarkerRef.current) {
-          marshalMarkerRef.current = new window.google.maps.Marker({
-            position: newPosition,
-            map: map,
-            title: 'Marshal\'s Location',
-            icon: svgIcon,
-          });
-        } else {
-          animateMarker(marshalMarkerRef.current, newPosition);
-        }
-
-        if (user.location) {
-          const bounds = new window.google.maps.LatLngBounds();
-          bounds.extend(user.location);
-          bounds.extend(newPosition);
-          map.fitBounds(bounds, 100);
-        }
+      const data = doc.data() as User | undefined;
+      if (data?.location) {
+        setMarshalLocation({ lat: data.location.lat, lng: data.location.lng });
       }
     });
-
     return () => unsubscribe();
+  }, [task.marshalId]);
 
-  }, [map, user, task.marshalId]);
+  const youPoint = user?.location ? ([user.location.lat, user.location.lng] as [number, number]) : null;
+  const marshalPoint = marshalLocation ? ([marshalLocation.lat, marshalLocation.lng] as [number, number]) : null;
+  const taskPoint = task.location ? ([task.location.lat, task.location.lng] as [number, number]) : null;
+  const center = marshalPoint || taskPoint || youPoint || [-26.2041, 28.0473];
+
+  const points: Array<[number, number]> = [];
+  if (youPoint) points.push(youPoint);
+  if (marshalPoint) points.push(marshalPoint);
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[60] animate-fade-in" onClick={onClose}>
-      <div className="bg-dark-800 rounded-2xl shadow-2xl border border-dark-600/50 w-full h-full max-w-4xl max-h-[90vh] relative flex flex-col overflow-hidden animate-scale-in" onClick={e => e.stopPropagation()}>
+      <div className="bg-dark-800 rounded-2xl shadow-2xl border border-dark-600/50 w-full h-full max-w-4xl max-h-[90vh] relative flex flex-col overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-dark-600/50 flex justify-between items-center bg-dark-800">
           <div>
             <h2 className="text-sm font-bold text-white">Live Tracking</h2>
@@ -150,7 +86,25 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
             </button>
           </div>
         </div>
-        <div ref={mapRef} className="flex-grow w-full h-full" />
+
+        <div className="flex-grow w-full h-full">
+          <MapContainer center={center} zoom={15} style={{ height: '100%', width: '100%', background: '#0D0D0D' }} attributionControl={false}>
+            <TileLayer
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              subdomains={['a', 'b', 'c']}
+              maxZoom={19}
+            />
+            <FollowBoth points={points} />
+            {taskPoint && <Marker position={taskPoint} />}
+            {youPoint && <Marker position={youPoint} icon={youIcon()} />}
+            {marshalPoint && <Marker position={marshalPoint} icon={marshalIcon()} />}
+          </MapContainer>
+        </div>
+
+        <div className="px-4 py-2 text-[11px] text-dark-400 border-t border-dark-600/50">
+          {marshalLocation ? 'Marshal location is updating live.' : 'Waiting for the marshal to share their location…'}
+          <span className="ml-2">© OpenStreetMap</span>
+        </div>
       </div>
     </div>
   );

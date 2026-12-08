@@ -51,36 +51,53 @@ const RequestModal: React.FC<RequestModalProps> = ({ onClose }) => {
     setTotalAmount(Math.round(total * 100) / 100);
   }, [taskDetails.fee]);
 
-  useEffect(() => {
-    const initializeAutocomplete = () => {
-      if (window.google && locationInputRef.current) {
-        const autocomplete = new window.google.maps.places.Autocomplete(locationInputRef.current);
-        autocomplete.addListener('place_changed', () => {
-          const place = autocomplete.getPlace();
-          if (place.geometry && place.geometry.location) {
-            setTaskDetails(prev => ({
-              ...prev,
-              location: {
-                address: place.formatted_address || '',
-                lat: place.geometry!.location!.lat(),
-                lng: place.geometry!.location!.lng(),
-              }
-            }));
-          }
-        });
-      }
-    };
+  const [locationQuery, setLocationQuery] = useState('');
+  const [locationSuggestions, setLocationSuggestions] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
+  const [searchingLocation, setSearchingLocation] = useState(false);
 
-    if (window.google) {
-      initializeAutocomplete();
-    } else {
-      window.addEventListener('google-maps-api-loaded', initializeAutocomplete);
+  // Address search using OpenStreetMap Nominatim (free, no API key or billing).
+  useEffect(() => {
+    const query = locationQuery.trim();
+    if (query.length < 3) {
+      setLocationSuggestions([]);
+      return;
     }
 
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingLocation(true);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=za&q=${encodeURIComponent(query)}`,
+          { signal: controller.signal, headers: { Accept: 'application/json' } }
+        );
+        const data = await res.json();
+        setLocationSuggestions(Array.isArray(data) ? data : []);
+      } catch {
+        /* aborted or offline */
+      } finally {
+        setSearchingLocation(false);
+      }
+    }, 500);
+
     return () => {
-      window.removeEventListener('google-maps-api-loaded', initializeAutocomplete);
+      controller.abort();
+      clearTimeout(timer);
     };
-  }, []);
+  }, [locationQuery]);
+
+  const pickLocation = (suggestion: { display_name: string; lat: string; lon: string }) => {
+    setTaskDetails((prev) => ({
+      ...prev,
+      location: {
+        address: suggestion.display_name,
+        lat: Number(suggestion.lat),
+        lng: Number(suggestion.lon),
+      },
+    }));
+    setLocationQuery(suggestion.display_name);
+    setLocationSuggestions([]);
+  };
 
 
   const handleDetailsSubmit = (e: React.FormEvent) => {
@@ -263,7 +280,33 @@ const RequestModal: React.FC<RequestModalProps> = ({ onClose }) => {
               <label className="block text-sm font-medium text-dark-100 mb-1.5">Location</label>
               <div className="relative">
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                <input ref={locationInputRef} type="text" placeholder="Search for a place" required className={`${inputClasses} pl-9`} />
+                <input
+                  ref={locationInputRef}
+                  type="text"
+                  placeholder="Search a place (e.g. Home Affairs Pretoria)"
+                  required
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
+                  className={`${inputClasses} pl-9`}
+                />
+                {searchingLocation && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-dark-400">searching…</span>
+                )}
+                {locationSuggestions.length > 0 && (
+                  <ul className="absolute z-30 mt-1 w-full max-h-56 overflow-auto rounded-xl bg-dark-700 border border-dark-500 shadow-2xl">
+                    {locationSuggestions.map((s, i) => (
+                      <li key={`${s.lat}-${i}`}>
+                        <button
+                          type="button"
+                          onClick={() => pickLocation(s)}
+                          className="w-full text-left px-3 py-2 text-xs text-dark-100 hover:bg-dark-600"
+                        >
+                          {s.display_name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
 
