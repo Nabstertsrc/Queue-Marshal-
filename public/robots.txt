@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Don't index the API (it is not a page) or build artefacts
+Disallow: /api/
+Disallow: /assets/
+
+# Crawl delay is not needed, but be polite to a small host
+Sitemap: https://queuemarshal.co.za/sitemap.xml
+Host: queuemarshal.co.za
