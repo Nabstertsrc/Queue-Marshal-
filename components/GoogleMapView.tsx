@@ -121,6 +121,15 @@ const GoogleMapView: React.FC<GoogleMapViewProps> = ({ apiKey, tasks, onMarkerCl
 
         mapRef.current = map;
         drawMarkers();
+
+        // Google renders a "For development purposes only" watermark when the
+        // key's project has no billing. Detect it and fall back to OSM.
+        window.setTimeout(() => {
+          const text = containerRef.current?.innerText || '';
+          if (/development purposes only|can.t load Google Maps correctly/i.test(text)) {
+            onUnavailable();
+          }
+        }, 2500);
       })
       .catch(() => {
         if (!cancelled) onUnavailable();
