@@ -16,10 +16,10 @@ const PALETTE = {
     building: '#141C17',
     buildingLine: '#1B2620',
     roadCasing: '#0A1510',
-    roadMinor: '#22352A',
+    roadMinor: '#1B2E24',
     roadPrimary: '#00A855',
     roadMotorway: '#00D26A',
-    label: '#9DB8A8',
+    label: '#C7E8D6',
     labelHalo: '#070A08',
   },
   light: {
@@ -103,7 +103,7 @@ export const buildMapStyle = (variant: MapVariant): StyleSpecification => {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.roadMotorway,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 16, 7],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 16, 5],
           'line-opacity': 0.95,
         },
       },
@@ -116,7 +116,7 @@ export const buildMapStyle = (variant: MapVariant): StyleSpecification => {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.roadPrimary,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 4],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 16, 3],
           'line-opacity': 0.85,
         },
       },
@@ -129,7 +129,7 @@ export const buildMapStyle = (variant: MapVariant): StyleSpecification => {
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.roadMinor,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 18, 2.4],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 18, 1.8],
           'line-opacity': 0.9,
         },
       },
