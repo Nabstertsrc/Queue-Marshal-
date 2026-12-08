@@ -49,7 +49,7 @@ const AdminPage: React.FC = () => {
         setProcessingId(userId);
         try {
             const token = await firebase.auth().currentUser.getIdToken();
-            const API_URL = (import.meta as any).env?.VITE_API_URL || process.env.REACT_APP_API_URL || 'https://queue-marshal-server-production.up.railway.app';
+            const API_URL = (import.meta as any).env?.VITE_API_URL || process.env.REACT_APP_API_URL || 'https://queue-marshal-api.onrender.com';
 
             // Try server-side first, fall back to direct Firestore
             try {

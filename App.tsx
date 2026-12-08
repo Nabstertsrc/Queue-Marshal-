@@ -21,20 +21,23 @@ import FAQPage from './pages/FAQPage';
 import SplashScreen from './components/SplashScreen';
 import Header from './components/Header';
 import PushNotificationManager from './components/PushNotificationManager';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const App: React.FC = () => {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <TaskProvider>
-          <LocationTrackingProvider>
-            <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-              <Main />
-            </HashRouter>
-          </LocationTrackingProvider>
-        </TaskProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <TaskProvider>
+            <LocationTrackingProvider>
+              <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <Main />
+              </HashRouter>
+            </LocationTrackingProvider>
+          </TaskProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 };
 

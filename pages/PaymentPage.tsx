@@ -23,7 +23,7 @@ const PaymentPage: React.FC = () => {
             setLoading(true);
             const verifyPayment = async () => {
                 try {
-                    const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app'}/api/payments/yoco/verify-checkout`, {
+                    const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/yoco/verify-checkout`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -62,7 +62,7 @@ const PaymentPage: React.FC = () => {
             const successUrl = `${baseUrl}?yoco_success=true#/payment`;
             const cancelUrl = `${baseUrl}#/payment`;
 
-            const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app'}/api/payments/yoco/create-checkout`, {
+            const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/yoco/create-checkout`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -172,7 +172,7 @@ const PaymentPage: React.FC = () => {
                                             const details = await actions.order.capture();
                                             setLoading(true);
                                             try {
-                                                const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app'}/api/payments/paypal/capture-order`, {
+                                                const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/paypal/capture-order`, {
                                                     method: 'POST',
                                                     headers: {
                                                         'Content-Type': 'application/json',

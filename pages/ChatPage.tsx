@@ -122,7 +122,7 @@ const ChatPage: React.FC = () => {
             if (task) {
                 const recipientId = user.id === task.requesterId ? task.marshalId : task.requesterId;
                 if (recipientId) {
-                    const API_URL = (import.meta as any).env?.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app';
+                    const API_URL = (import.meta as any).env?.VITE_API_URL || 'https://queue-marshal-api.onrender.com';
                     const token = await firebase.auth().currentUser.getIdToken();
 
                     fetch(`${API_URL}/api/notifications/chat`, {

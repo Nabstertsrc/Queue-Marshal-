@@ -130,7 +130,7 @@ const DashboardPage: React.FC = () => {
 
         setUpdating(true);
         try {
-            const apiUrl = import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app';
+            const apiUrl = import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com';
             const response = await fetch(`${apiUrl}/api/payments/withdraw`, {
                 method: 'POST',
                 headers: {

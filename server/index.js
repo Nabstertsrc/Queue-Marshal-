@@ -43,6 +43,9 @@ function loadServiceAccount() {
     if (process.env.FIREBASE_SERVICE_ACCOUNT) {
         return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
     }
+    if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+        return JSON.parse(Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8'));
+    }
     if (process.env.FIREBASE_SERVICE_ACCOUNT_FILE) {
         return JSON.parse(fs.readFileSync(process.env.FIREBASE_SERVICE_ACCOUNT_FILE, 'utf8'));
     }

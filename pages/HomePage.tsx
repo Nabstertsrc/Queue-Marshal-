@@ -43,7 +43,7 @@ const HomePage: React.FC = () => {
       const verifyTaskPayment = async () => {
         try {
           console.log('Verifying Yoco Task Payment...');
-          const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app'}/api/payments/yoco/verify-checkout`, {
+          const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/yoco/verify-checkout`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

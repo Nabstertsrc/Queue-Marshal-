@@ -133,7 +133,7 @@ const RequestModal: React.FC<RequestModalProps> = ({ onClose }) => {
       const successUrl = `${baseUrl}?yoco_task_success=true#/`;
       const cancelUrl = `${baseUrl}#/`;
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-server-production.up.railway.app'}/api/payments/yoco/create-checkout`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/yoco/create-checkout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
