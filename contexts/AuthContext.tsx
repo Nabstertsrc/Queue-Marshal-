@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { auth, db } from '../firebase';
+import firebaseSdk, { auth, db } from '../firebase';
 import type { User, AuthContextType } from '../types';
 import { UserRole, VerificationStatus } from '../types';
 
@@ -152,7 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogle = useCallback(async (role: UserRole = UserRole.REQUESTER): Promise<void> => {
     try {
-      const provider = new (window as any).firebase.auth.GoogleAuthProvider();
+      const provider = new firebaseSdk.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
 
       const { user: authUser } = await auth.signInWithPopup(provider);
