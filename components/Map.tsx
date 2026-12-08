@@ -67,7 +67,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
   }, [tasks]);
 
   return (
-    <div className="h-full w-full" style={{ minHeight: 240 }}>
+    <div className="h-full w-full relative" style={{ minHeight: 240, isolation: 'isolate', zIndex: 0 }}>
       <MapContainer
         center={center}
         zoom={12}

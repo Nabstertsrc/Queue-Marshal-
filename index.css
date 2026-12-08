@@ -191,3 +191,7 @@ select:focus {
 [data-theme='minimal'] .leaflet-control-attribution { background: rgba(255,255,255,.85) !important; color: #4B5563 !important; }
 
 .qm-marker > div, .qm-me > div, .qm-marshal-live > div, .qm-you > div { pointer-events: auto; }
+
+/* Keep Leaflet's internal z-indexes (400-700) from covering app UI */
+.leaflet-container { isolation: isolate; z-index: 0; }
+

@@ -18,7 +18,7 @@ const ThemeEditor: React.FC<ThemeEditorProps> = ({ onClose }) => {
     const { theme: activeTheme, setTheme } = useTheme();
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[70] animate-fade-in" onClick={onClose}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] animate-fade-in" onClick={onClose}>
             <div
                 className="bg-dark-800 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-dark-600/50 p-6 w-full sm:max-w-md relative animate-slide-up"
                 onClick={e => e.stopPropagation()}
