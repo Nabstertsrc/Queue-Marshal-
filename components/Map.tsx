@@ -79,7 +79,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
         <TileLayer
           key={variant}
           url={TILE_URLS[variant]}
-          subdomains={['a', 'b', 'c', 'd']}
+          subdomains={['a', 'b', 'c']}
           maxZoom={19}
           eventHandlers={{
             // OpenStreetMap occasionally rate-limits a burst of tiles; retry once.

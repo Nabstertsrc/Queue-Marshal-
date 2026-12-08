@@ -94,7 +94,7 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
             <TileLayer
               key={variant}
               url={TILE_URLS[variant]}
-              subdomains={['a', 'b', 'c', 'd']}
+              subdomains={['a', 'b', 'c']}
               maxZoom={20}
             />
             <FollowBoth points={points} />
