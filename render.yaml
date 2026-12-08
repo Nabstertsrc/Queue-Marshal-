@@ -25,5 +25,7 @@ services:
         sync: false
       - key: FIREBASE_SERVICE_ACCOUNT_FILE
         value: /etc/secrets/firebase-service-account.json
+      - key: ENV_FILE
+        value: /etc/secrets/qm-api.env
       - key: ALLOWED_ORIGINS
         value: https://nabstertsrc.github.io,https://profilegenius.fun,https://queuemarshal.co.za,https://www.queuemarshal.co.za,http://localhost:5173
