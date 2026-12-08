@@ -64,6 +64,8 @@ export interface Task {
   isPaid?: boolean;
   requesterRated?: boolean;
   marshalRated?: boolean;
+  handoverVerified?: boolean;
+  handoverAt?: number;
 }
 
 export interface ChatMessage {

@@ -32,15 +32,25 @@ const LandingPage: React.FC = () => {
             <header className="relative pt-32 pb-20 px-6 max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12 overflow-hidden">
                 <div className="flex-1 space-y-8 animate-slide-up">
                     <div className="inline-flex items-center px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold tracking-widest uppercase">
-                        The Premiere Marketplace for Time
+                        Micro-gigs, on demand
                     </div>
                     <h1 className="text-6xl md:text-8xl font-black leading-tight tracking-tighter">
-                        The <span className="text-primary italic">100-Hour</span> Thief: <br />
-                        <span className="text-dark-200">The Hidden Cost of Waiting</span>
+                        Any job. <span className="text-primary italic">Any queue.</span> <br />
+                        <span className="text-dark-200">Done today.</span>
                     </h1>
                     <p className="text-xl text-dark-200 max-w-xl leading-relaxed">
-                        The average person spends over 100 hours per year standing in lines. Reclaim your day with Queue Marshal—the definitive solution for on-demand queuing services.
+                        Queue Marshal is not only for queues. Post <strong>any</strong> micro-gig with a price —
+                        stand in line at Home Affairs, wash a car, clean shoes, empty bins, carry groceries,
+                        run a campus errand — and a verified local Marshal does it today. Pay securely in the
+                        app, release the money when the job is done.
                     </p>
+                    <div className="flex flex-wrap gap-2">
+                        {['Home Affairs queue', 'Car wash', 'Shoe cleaning', 'Bin cleaning', 'Grocery run', 'Campus errand', 'Bank queue', 'Clinic queue'].map((example) => (
+                            <span key={example} className="px-3 py-1.5 rounded-full bg-dark-800 border border-dark-600 text-xs font-medium text-dark-200">
+                                {example}
+                            </span>
+                        ))}
+                    </div>
                     <div className="flex flex-col sm:flex-row gap-4 pt-4">
                         <Link to="/register" className="px-8 py-4 bg-primary text-dark-900 text-lg font-black rounded-2xl shadow-[0_0_30px_rgba(var(--color-primary-500),0.3)] hover:bg-primary-400 hover:-translate-y-1 transition-all text-center">
                             Start Saving Time

@@ -69,6 +69,16 @@ service cloud.firestore {
 
       allow delete: if isAuthenticated()
         && (resource.data.requesterId == request.auth.uid || isAdmin());
+
+      // Hand-over secret (the QR code shown by the requester). Only the two
+      // people on that task can read or create it.
+      match /private/{docId} {
+        allow read, create, update: if isAuthenticated() && (
+          get(/databases/$(database)/documents/tasks/$(taskId)).data.requesterId == request.auth.uid ||
+          get(/databases/$(database)/documents/tasks/$(taskId)).data.marshalId == request.auth.uid
+        );
+        allow delete: if false;
+      }
     }
 
     // --- Ratings Collection ---

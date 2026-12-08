@@ -7,6 +7,7 @@ import { ChatIcon, StarIcon } from '../components/icons/MiscIcons';
 import { MapPinIcon } from '../components/icons/CardIcons';
 import RatingModal from '../components/RatingModal';
 import LiveTrackModal from '../components/LiveTrackModal';
+import HandoverModal from '../components/HandoverModal';
 import type { Task, User } from '../types';
 import { TaskStatus, UserRole } from '../types';
 
@@ -16,6 +17,7 @@ const DashboardPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState<Tab>('profile');
     const [ratingTask, setRatingTask] = useState<Task | null>(null);
     const [trackingTask, setTrackingTask] = useState<Task | null>(null);
+    const [handoverTask, setHandoverTask] = useState<Task | null>(null);
     const [updating, setUpdating] = useState(false);
     const { user, updateUser, token } = useAuth();
     const { getTasksByRequester, getTasksByMarshal, completeTask } = useTasks();
@@ -344,10 +346,24 @@ const DashboardPage: React.FC = () => {
                                                     <MapPinIcon className="h-3.5 w-3.5 mr-1.5" /> Track
                                                 </button>
                                             )}
-                                            {user.role === UserRole.MARSHAL && task.status === TaskStatus.IN_PROGRESS && (
-                                                <button onClick={() => handleCompleteTask(task)} className="text-xs bg-primary text-dark-900 hover:bg-primary-400 px-3 py-1.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20">
-                                                    Complete
+                                            {user.role === UserRole.REQUESTER && task.status === TaskStatus.IN_PROGRESS && (
+                                                <button onClick={() => setHandoverTask(task)} className="flex items-center text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 px-3 py-1.5 rounded-lg transition-colors">
+                                                    Hand-over QR
                                                 </button>
+                                            )}
+                                            {task.handoverVerified && (
+                                                <span className="text-[10px] font-semibold text-primary">✓ hand-over verified</span>
+                                            )}
+                                            {user.role === UserRole.MARSHAL && task.status === TaskStatus.IN_PROGRESS && (
+                                                !task.handoverVerified ? (
+                                                    <button onClick={() => setHandoverTask(task)} className="text-xs bg-primary text-dark-900 hover:bg-primary-400 px-3 py-1.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20">
+                                                        Scan hand-over
+                                                    </button>
+                                                ) : (
+                                                    <button onClick={() => handleCompleteTask(task)} className="text-xs bg-primary text-dark-900 hover:bg-primary-400 px-3 py-1.5 rounded-lg font-semibold transition-colors shadow-lg shadow-primary/20">
+                                                        Complete
+                                                    </button>
+                                                )
                                             )}
                                             {task.status === TaskStatus.COMPLETED && (
                                                 (user.role === UserRole.REQUESTER && !task.requesterRated) ||
@@ -421,6 +437,7 @@ const DashboardPage: React.FC = () => {
             </div>
             {ratingTask && <RatingModal task={ratingTask} onClose={() => setRatingTask(null)} />}
             {trackingTask && <LiveTrackModal task={trackingTask} onClose={() => setTrackingTask(null)} />}
+            {handoverTask && <HandoverModal task={handoverTask} onClose={() => setHandoverTask(null)} />}
         </div>
     );
 };
