@@ -7,8 +7,8 @@ android {
         applicationId "com.nabstertsr.queuemarshal"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +16,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // Provided at build time as ORG_GRADLE_PROJECT_QM_UPLOAD_* env vars,
+            // so the keystore and passwords are never committed.
+            if (project.hasProperty('QM_UPLOAD_STORE_FILE')) {
+                storeFile file(QM_UPLOAD_STORE_FILE)
+                storePassword QM_UPLOAD_STORE_PASSWORD
+                keyAlias QM_UPLOAD_KEY_ALIAS
+                keyPassword QM_UPLOAD_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig project.hasProperty('QM_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
