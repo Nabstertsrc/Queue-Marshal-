@@ -90,6 +90,7 @@ export interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string, role: UserRole) => Promise<void>;
+  signInWithGoogle: (role?: UserRole) => Promise<void>;
   register: (userData: Omit<User, 'id' | 'balance'> & { password?: string }) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => void;

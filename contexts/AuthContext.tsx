@@ -150,8 +150,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
-  const resetPassword = useCallback(async (email: string) => {
+  const signInWithGoogle = useCallback(async (role: UserRole = UserRole.REQUESTER): Promise<void> => {
     try {
+      const provider = new (window as any).firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+
+      const { user: authUser } = await auth.signInWithPopup(provider);
+      const email = String(authUser.email || '').toLowerCase();
+      const isAdminEmail = email === ADMIN_EMAIL.toLowerCase();
+
+      const userRef = db.collection('users').doc(authUser.uid);
+      const userDoc = await userRef.get();
+
+      if (!userDoc.exists) {
+        const displayName = String(authUser.displayName || '').trim();
+        const [firstName, ...rest] = displayName.split(' ').filter(Boolean);
+
+        await userRef.set({
+          name: firstName || 'User',
+          surname: rest.join(' ') || '',
+          email: authUser.email || '',
+          phone: authUser.phoneNumber || '',
+          role: isAdminEmail ? UserRole.ADMIN : role,
+          idNumber: '',
+          rating: 0,
+          balance: 0,
+          verified: false,
+          tasks: 0,
+          favorites: [],
+          isAdmin: isAdminEmail,
+          photoURL: authUser.photoURL || null,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      // onAuthStateChanged picks up the session and loads the profile.
+    } catch (error: any) {
+      const code = String(error?.code || '');
+      let message = 'Google sign-in failed. Please try again.';
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        message = 'Google sign-in was cancelled.';
+      } else if (code === 'auth/popup-blocked') {
+        message = 'Your browser blocked the Google popup. Allow popups for this site and try again.';
+      } else if (code === 'auth/unauthorized-domain') {
+        message = 'This domain is not authorised for Google sign-in yet.';
+      } else if (code === 'auth/account-exists-with-different-credential') {
+        message = 'That email already has an account. Sign in with your password instead.';
+      } else if (code === 'auth/operation-not-allowed') {
+        message = 'Google sign-in is not enabled for this project.';
+      } else if (error?.message && !String(error.message).trim().startsWith('{')) {
+        message = String(error.message);
+      }
+
+      throw new Error(message);
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (email: string) => {    try {
       await auth.sendPasswordResetEmail(email);
     } catch (error: any) {
       let message = 'Failed to send password reset email.';
@@ -193,6 +249,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     loading,
     login,
+    signInWithGoogle,
     register,
     resetPassword,
     logout,
