@@ -64,6 +64,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
       });
 
       mapRef.current = map;
+      if (typeof window !== 'undefined') (window as any).__qmMap = map;
     });
 
     return () => {
