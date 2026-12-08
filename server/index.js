@@ -893,10 +893,15 @@ app.post('/api/payments/yoco/verify-checkout', authenticate, async (req, res) =>
 });
 
 // 2. PAYPAL Payment Integration
-// Helper to get PayPal access token
+const PAYPAL_MODE = (process.env.PAYPAL_MODE || 'live').toLowerCase();
+const PAYPAL_API = PAYPAL_MODE === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+
 async function getPayPalAccessToken() {
+    if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) {
+        throw new Error('PayPal credentials are not configured on the server.');
+    }
     const auth = Buffer.from(`${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`).toString('base64');
-    const response = await axios.post('https://api-m.sandbox.paypal.com/v1/oauth2/token', 'grant_type=client_credentials', {
+    const response = await axios.post(`${PAYPAL_API}/v1/oauth2/token`, 'grant_type=client_credentials', {
         headers: {
             'Authorization': `Basic ${auth}`,
             'Content-Type': 'application/x-www-form-urlencoded'
@@ -905,17 +910,27 @@ async function getPayPalAccessToken() {
     return response.data.access_token;
 }
 
-app.post('/api/payments/paypal/create-order', authenticate, async (req, res) => {
+app.post('/api/payments/paypal/create-order', authenticate, paymentLimiter, async (req, res) => {
     try {
-        const { amount, currency = 'USD' } = req.body;
+        const { amount, currency = 'ZAR' } = req.body;
+        const { uid } = req.user;
+
+        const value = Number(amount);
+        if (!Number.isFinite(value) || value < 10 || value > 10000) {
+            return res.status(400).json({ error: 'Invalid amount. Minimum R10 and maximum R10,000 per top-up.' });
+        }
+
         const accessToken = await getPayPalAccessToken();
 
-        const response = await axios.post('https://api-m.sandbox.paypal.com/v2/checkout/orders', {
+        const response = await axios.post(`${PAYPAL_API}/v2/checkout/orders`, {
             intent: 'CAPTURE',
             purchase_units: [{
+                // custom_id lets the capture step prove the order belongs to this user
+                custom_id: uid,
+                description: 'Queue Marshal wallet top-up',
                 amount: {
                     currency_code: currency,
-                    value: amount.toString()
+                    value: value.toFixed(2)
                 }
             }]
         }, {
@@ -936,20 +951,41 @@ app.post('/api/payments/paypal/capture-order', authenticate, async (req, res) =>
     try {
         const { orderId } = req.body;
         const { uid } = req.user;
+
+        if (!orderId) {
+            return res.status(400).json({ error: 'Missing PayPal order id.' });
+        }
+
         const accessToken = await getPayPalAccessToken();
 
-        const response = await axios.post(`https://api-m.sandbox.paypal.com/v2/checkout/orders/${orderId}/capture`, {}, {
+        const response = await axios.post(`${PAYPAL_API}/v2/checkout/orders/${orderId}/capture`, {}, {
             headers: {
                 'Authorization': `Bearer ${accessToken}`,
                 'Content-Type': 'application/json'
             }
         });
 
-        if (response.data.status === 'COMPLETED') {
-            const amount = parseFloat(response.data.purchase_units[0].payments.captures[0].amount.value);
+        const order = response.data;
 
-            // Note: If paying in USD, you might want to convert to ZAR here. 
-            // For now, we'll keep it 1:1 or assume system handles multiple currencies.
+        // Only credit the user who created the order.
+        const customId = order.purchase_units?.[0]?.custom_id;
+        if (customId !== uid) {
+            return res.status(403).json({ error: 'This payment does not belong to your account.' });
+        }
+
+        if (order.status === 'COMPLETED') {
+            const amount = parseFloat(order.purchase_units[0].payments.captures[0].amount.value);
+            const currency = order.purchase_units[0].payments.captures[0].amount.currency_code;
+
+            // Guard against double-crediting the same PayPal order.
+            const existing = await db.collection('audit_log')
+                .where('paypalId', '==', order.id)
+                .where('action', '==', 'payment_paypal_success')
+                .get();
+            if (!existing.empty) {
+                return res.json({ success: true, message: 'Payment already processed.' });
+            }
+
             const userRef = db.collection('users').doc(uid);
             await db.runTransaction(async (transaction) => {
                 const doc = await transaction.get(userRef);
@@ -960,9 +996,10 @@ app.post('/api/payments/paypal/capture-order', authenticate, async (req, res) =>
             await db.collection('audit_log').add({
                 action: 'payment_paypal_success',
                 userId: uid,
-                amount: amount,
+                amount,
+                currency,
                 timestamp: Date.now(),
-                paypalId: response.data.id
+                paypalId: order.id
             });
 
             return res.json({ success: true, balanceUpdate: amount });

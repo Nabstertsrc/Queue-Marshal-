@@ -1,6 +1,10 @@
 ﻿import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useAuth } from '../contexts/AuthContext';
+
+const paypalClientId = import.meta.env.VITE_PAYPAL_CLIENT_ID as string | undefined;
+const paypalCurrency = (import.meta.env.VITE_PAYPAL_CURRENCY as string) || 'ZAR';
 
 declare const YocoSDK: any;
 
@@ -159,6 +163,56 @@ const PaymentPage: React.FC = () => {
                                 <span className="uppercase tracking-tighter italic">YOCO</span>
                                 <span>Pay with Card (SA)</span>
                             </button>
+
+                            {paypalClientId && (
+                                <>
+                                    <div className="relative py-2">
+                                        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-dark-600"></div></div>
+                                        <div className="relative flex justify-center text-xs uppercase"><span className="bg-dark-800 px-4 text-dark-400">Or pay with PayPal</span></div>
+                                    </div>
+
+                                    <PayPalScriptProvider options={{ clientId: paypalClientId, currency: paypalCurrency, intent: 'capture' }}>
+                                        <PayPalButtons
+                                            style={{ layout: 'vertical', shape: 'pill', label: 'pay' }}
+                                            forceReRender={[amount, paypalCurrency]}
+                                            createOrder={async () => {
+                                                const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/paypal/create-order`, {
+                                                    method: 'POST',
+                                                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                                    body: JSON.stringify({ amount, currency: paypalCurrency }),
+                                                });
+                                                const data = await res.json();
+                                                if (!data.id) throw new Error(data.error || 'Could not start PayPal checkout.');
+                                                return data.id;
+                                            }}
+                                            onApprove={async (data) => {
+                                                setLoading(true);
+                                                try {
+                                                    const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/paypal/capture-order`, {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                                        body: JSON.stringify({ orderId: data.orderID }),
+                                                    });
+                                                    const result = await res.json();
+                                                    if (result.success) {
+                                                        alert(`PayPal payment successful. R${result.balanceUpdate?.toFixed(2)} added to your wallet.`);
+                                                        navigate('/dashboard');
+                                                    } else {
+                                                        alert(result.error || 'PayPal payment could not be captured.');
+                                                    }
+                                                } catch {
+                                                    alert('Error confirming the PayPal payment. Please contact support with your PayPal receipt.');
+                                                } finally {
+                                                    setLoading(false);
+                                                }
+                                            }}
+                                            onError={(err) => {
+                                                console.error('PayPal error', err);
+                                            }}
+                                        />
+                                    </PayPalScriptProvider>
+                                </>
+                            )}
 
                         </div>
                     </div>
