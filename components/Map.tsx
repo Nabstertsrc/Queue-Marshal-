@@ -113,7 +113,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
       </MapContainer>
 
       <div className="pointer-events-none absolute bottom-2 right-2 text-[10px] text-dark-400 bg-black/30 px-1.5 py-0.5 rounded">
-        © OpenStreetMap
+        OpenStreetMap contributors
       </div>
     </div>
   );
