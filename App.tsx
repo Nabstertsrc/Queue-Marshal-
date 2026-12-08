@@ -22,6 +22,7 @@ import SplashScreen from './components/SplashScreen';
 import Header from './components/Header';
 import PushNotificationManager from './components/PushNotificationManager';
 import ErrorBoundary from './components/ErrorBoundary';
+import InstallPrompt from './components/InstallPrompt';
 
 const App: React.FC = () => {
   return (
@@ -33,6 +34,7 @@ const App: React.FC = () => {
               <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                 <Main />
               </HashRouter>
+              <InstallPrompt />
             </LocationTrackingProvider>
           </TaskProvider>
         </AuthProvider>
