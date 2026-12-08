@@ -12,11 +12,14 @@ import { LogoIcon } from '../components/icons/LogoIcon';
 
 const HomePage: React.FC = () => {
   const { openTasks, addTask } = useTasks();
+  // Requesters should not see their own open tasks in the nearby list/map.
   const { user, token } = useAuth();
   const location = useLocation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const nearbyTasks = openTasks.filter((task) => task.requesterId !== user?.id);
   const [showMap, setShowMap] = useState(true);
   const [globalLoading, setGlobalLoading] = useState(false);
   const isVerifying = useRef(false);
@@ -123,13 +126,13 @@ const HomePage: React.FC = () => {
             onClick={() => setShowMap(false)}
             className={`flex-1 py-3 px-4 text-xs font-black tracking-wide uppercase rounded-[1rem] transition-all ${!showMap ? 'bg-primary text-dark-900 scale-[1.02] shadow-lg shadow-primary/20' : 'text-dark-300 hover:text-white'}`}
           >
-            Nearby ({openTasks.length})
+            Nearby ({nearbyTasks.length})
           </button>
         </div>
 
         {/* The Map (Full Screen) */}
         <div className={`flex-1 relative h-full w-full ${showMap ? 'block' : 'hidden md:block'}`}>
-          <Map tasks={openTasks} onMarkerClick={handleMarkerClick} selectedTaskId={selectedTaskId} />
+          <Map tasks={nearbyTasks} onMarkerClick={handleMarkerClick} selectedTaskId={selectedTaskId} />
         </div>
 
         {/* The Sidebar (Nearby Tasks) */}
@@ -154,8 +157,8 @@ const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {openTasks.length > 0 ? (
-              openTasks.map(task => (
+            {nearbyTasks.length > 0 ? (
+              nearbyTasks.map(task => (
                 <TaskCard key={task.id} task={task} isSelected={selectedTaskId === task.id} />
               ))
             ) : (

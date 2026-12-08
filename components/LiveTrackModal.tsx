@@ -106,7 +106,7 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
 
         <div className="px-4 py-2 text-[11px] text-dark-400 border-t border-dark-600/50">
           {marshalLocation ? 'Marshal location is updating live.' : 'Waiting for the marshal to share their location…'}
-          <span className="ml-2">© OpenStreetMap © CARTO</span>
+          <span className="ml-2">© OpenStreetMap</span>
         </div>
       </div>
     </div>

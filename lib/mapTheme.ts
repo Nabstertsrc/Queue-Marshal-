@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 export type MapVariant = 'dark' | 'light';
 
 export const TILE_URLS: Record<MapVariant, string> = {
-  // CARTO basemaps keep the same geography as OpenStreetMap but match our themes.
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  // OpenStreetMap tiles are free and keyless. Dark mode is applied with a CSS
+  // filter on the tile pane (CARTO now requires an API key for its basemaps).
+  dark: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
 };
 
 export const MAP_BACKGROUND: Record<MapVariant, string> = {

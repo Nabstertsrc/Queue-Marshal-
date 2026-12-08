@@ -476,6 +476,11 @@ app.post('/api/tasks/:taskId/complete', authenticate, async (req, res) => {
                 throw new Error("Task is not in progress.");
             }
 
+            // Completion requires the QR hand-over to have been verified first.
+            if (taskData.handoverVerified !== true) {
+                throw new Error('Scan the requester’s hand-over QR code before completing this task.');
+            }
+
             // Payment logic for Pre-Paid tasks
             if (taskData.paymentMethod === 'Pre-Paid') {
                 const marshalRef = db.collection('users').doc(taskData.marshalId);

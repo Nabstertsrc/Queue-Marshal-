@@ -2,7 +2,7 @@ import React from 'react';
 import type { Task } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useTasks } from '../contexts/TaskContext';
-import { UserRole, PaymentMethod } from '../types';
+import { UserRole, PaymentMethod, VerificationStatus } from '../types';
 import { MapPinIcon, ClockIcon, InformationCircleIcon } from './icons/CardIcons';
 
 interface TaskCardProps {
@@ -91,15 +91,24 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, isSelected }) => {
             </div>
 
             {user?.role === UserRole.MARSHAL && (
-              <button onClick={handleAccept} disabled={isAccepting}
-                className="px-5 py-2 bg-primary text-dark-900 text-xs font-bold rounded-xl hover:bg-primary-400 focus:outline-none disabled:opacity-50 transition-all duration-200 shadow-lg shadow-primary/20">
-                {isAccepting ? (
-                  <span className="flex items-center space-x-1">
-                    <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.37 0 0 5.37 0 12h4z" /></svg>
-                    <span>...</span>
-                  </span>
-                ) : 'Accept'}
-              </button>
+              user.verificationStatus === VerificationStatus.VERIFIED ? (
+                <button onClick={handleAccept} disabled={isAccepting}
+                  className="px-5 py-2 bg-primary text-dark-900 text-xs font-bold rounded-xl hover:bg-primary-400 focus:outline-none disabled:opacity-50 transition-all duration-200 shadow-lg shadow-primary/20">
+                  {isAccepting ? (
+                    <span className="flex items-center space-x-1">
+                      <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.37 0 0 5.37 0 12h4z" /></svg>
+                      <span>...</span>
+                    </span>
+                  ) : 'Accept'}
+                </button>
+              ) : (
+                <span
+                  className="px-3 py-2 bg-amber-500/10 text-amber-400 text-[10px] font-semibold rounded-xl"
+                  title="An admin must verify your ID before you can accept tasks"
+                >
+                  Verify to accept
+                </span>
+              )
             )}
           </div>
         </div>
