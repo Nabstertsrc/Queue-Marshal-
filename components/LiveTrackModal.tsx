@@ -1,34 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Task, User } from '../types';
-import { loadMapStyle } from '../lib/mapStyle';
-import { useMapVariant } from '../lib/mapTheme';
+import { MAP_BACKGROUND, useMapVariant } from '../lib/mapTheme';
 
 interface LiveTrackModalProps {
   task: Task;
   onClose: () => void;
 }
 
-const dot = (color: string, ring: string) => {
-  const el = document.createElement('div');
-  el.style.cssText = `width:16px;height:16px;border-radius:50%;background:${color};border:3px solid ${ring};box-shadow:0 0 0 6px ${color}33;`;
-  return el;
-};
+const dot = (color: string) =>
+  L.divIcon({
+    className: 'qm-live-dot',
+    html: `<div style="width:16px;height:16px;border-radius:50%;background:${color};border:3px solid #0B0F0C;box-shadow:0 0 0 7px ${color}33"></div>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+
+function Follow({ points }: { points: Array<[number, number]> }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      map.setView(points[0], 15);
+      return;
+    }
+    map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 16 });
+  }, [map, JSON.stringify(points)]);
+  return null;
+}
 
 const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
   const { user } = useAuth();
   const variant = useMapVariant();
-  const variantRef = useRef(variant);
-  variantRef.current = variant;
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<{ [key: string]: maplibregl.Marker | null }>({});
-
-  const [ready, setReady] = useState(false);
   const [marshalLocation, setMarshalLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
@@ -40,78 +47,15 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
     return () => unsubscribe();
   }, [task.marshalId]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const youPoint = user?.location ? ([user.location.lat, user.location.lng] as [number, number]) : null;
+  const marshalPoint = marshalLocation ? ([marshalLocation.lat, marshalLocation.lng] as [number, number]) : null;
+  const taskPoint = task.location ? ([task.location.lat, task.location.lng] as [number, number]) : null;
 
-    loadMapStyle(variantRef.current).then((style) => {
-      if (cancelled || !containerRef.current) return;
-      const map = new maplibregl.Map({
-        container: containerRef.current,
-        style,
-        center: task.location ? [task.location.lng, task.location.lat] : [28.0473, -26.2041],
-        zoom: 15,
-        attributionControl: false,
-      });
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
-      map.on('load', () => !cancelled && setReady(true));
-      mapRef.current = map;
-    });
+  const center = useMemo<[number, number]>(() => marshalPoint || taskPoint || youPoint || [-26.2041, 28.0473], [marshalPoint, taskPoint, youPoint]);
 
-    return () => {
-      cancelled = true;
-      Object.values(markersRef.current).forEach((m) => m?.remove());
-      markersRef.current = {};
-      mapRef.current?.remove();
-      mapRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !ready) return;
-    loadMapStyle(variant).then((style) => {
-      map.setStyle(style);
-      setReady(false);
-      map.once('styledata', () => setReady(true));
-    });
-  }, [variant]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !ready) return;
-
-    const you = user?.location ? ([user.location.lng, user.location.lat] as [number, number]) : null;
-    const marshal = marshalLocation ? ([marshalLocation.lng, marshalLocation.lat] as [number, number]) : null;
-    const taskPoint = task.location ? ([task.location.lng, task.location.lat] as [number, number]) : null;
-
-    const upsert = (key: string, position: [number, number] | null, color?: string) => {
-      if (!position) {
-        markersRef.current[key]?.remove();
-        markersRef.current[key] = null;
-        return;
-      }
-      if (!markersRef.current[key]) {
-        markersRef.current[key] = new maplibregl.Marker({ element: dot(color || '#00D26A', '#0B0F0C'), anchor: 'center' })
-          .setLngLat(position)
-          .addTo(map);
-      } else {
-        markersRef.current[key]!.setLngLat(position);
-      }
-    };
-
-    upsert('task', taskPoint, '#00D26A');
-    upsert('you', you, '#3B82F6');
-    upsert('marshal', marshal, '#00D26A');
-
-    const points = [you, marshal].filter(Boolean) as [number, number][];
-    if (points.length === 1) {
-      map.easeTo({ center: points[0], zoom: 15 });
-    } else if (points.length > 1) {
-      const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
-      points.forEach((point) => bounds.extend(point));
-      map.fitBounds(bounds, { padding: 60, maxZoom: 16 });
-    }
-  }, [ready, user?.location?.lat, user?.location?.lng, marshalLocation, task.location, task.location?.lat, task.location?.lng]);
+  const points: Array<[number, number]> = [];
+  if (youPoint) points.push(youPoint);
+  if (marshalPoint) points.push(marshalPoint);
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[60] animate-fade-in" onClick={onClose}>
@@ -135,13 +79,24 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
           </div>
         </div>
 
-        <div className="flex-grow w-full h-full">
-          <div ref={containerRef} className="h-full w-full" />
+        <div className="flex-grow w-full h-full" style={{ isolation: 'isolate', zIndex: 0 }}>
+          <MapContainer center={center} zoom={15} style={{ height: '100%', width: '100%', background: MAP_BACKGROUND[variant] }} attributionControl={false}>
+            <TileLayer
+              key={variant}
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              subdomains={['a', 'b', 'c']}
+              maxZoom={19}
+            />
+            <Follow points={points} />
+            {taskPoint && <Marker position={taskPoint} icon={dot('#00D26A')} />}
+            {youPoint && <Marker position={youPoint} icon={dot('#3B82F6')} />}
+            {marshalPoint && <Marker position={marshalPoint} icon={dot('#00D26A')} />}
+          </MapContainer>
         </div>
 
         <div className="px-4 py-2 text-[11px] text-dark-400 border-t border-dark-600/50">
           {marshalLocation ? 'Marshal location is updating live.' : 'Waiting for the marshal to share their location…'}
-          <span className="ml-2">© OpenStreetMap · OpenFreeMap</span>
+          <span className="ml-2">© OpenStreetMap contributors</span>
         </div>
       </div>
     </div>
