@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Task } from '../types';
+import { MAP_BACKGROUND, TILE_URLS, useMapVariant } from '../lib/mapTheme';
 
 interface MapProps {
   tasks: Task[];
@@ -59,6 +60,7 @@ function FitToTasks({ tasks }: { tasks: Task[] }) {
 }
 
 const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
+  const variant = useMapVariant();
   const center = useMemo<[number, number]>(() => {
     const first = tasks.find((t) => t.location && Number.isFinite(t.location.lat));
     return first ? [first.location.lat, first.location.lng] : DEFAULT_CENTER;
@@ -69,15 +71,16 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
       <MapContainer
         center={center}
         zoom={12}
-        style={{ height: '100%', width: '100%', background: '#0D0D0D' }}
+        style={{ height: '100%', width: '100%', background: MAP_BACKGROUND[variant] }}
         scrollWheelZoom
         zoomControl
         attributionControl={false}
       >
         <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          subdomains={['a', 'b', 'c']}
-          maxZoom={19}
+          key={variant}
+          url={TILE_URLS[variant]}
+          subdomains={['a', 'b', 'c', 'd']}
+          maxZoom={20}
         />
         <FitToTasks tasks={tasks} />
 
@@ -97,7 +100,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
       </MapContainer>
 
       <div className="pointer-events-none absolute bottom-2 right-2 text-[10px] text-dark-400">
-        © OpenStreetMap
+        © OpenStreetMap © CARTO
       </div>
     </div>
   );

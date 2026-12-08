@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Task, User } from '../types';
+import { MAP_BACKGROUND, TILE_URLS, useMapVariant } from '../lib/mapTheme';
 
 interface LiveTrackModalProps {
   task: Task;
@@ -43,6 +44,7 @@ function FollowBoth({ points }: { points: Array<[number, number]> }) {
 
 const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
   const { user } = useAuth();
+  const variant = useMapVariant();
   const [marshalLocation, setMarshalLocation] = useState<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
@@ -88,11 +90,12 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
         </div>
 
         <div className="flex-grow w-full h-full">
-          <MapContainer center={center} zoom={15} style={{ height: '100%', width: '100%', background: '#0D0D0D' }} attributionControl={false}>
+          <MapContainer center={center} zoom={15} style={{ height: '100%', width: '100%', background: MAP_BACKGROUND[variant] }} attributionControl={false}>
             <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              subdomains={['a', 'b', 'c']}
-              maxZoom={19}
+              key={variant}
+              url={TILE_URLS[variant]}
+              subdomains={['a', 'b', 'c', 'd']}
+              maxZoom={20}
             />
             <FollowBoth points={points} />
             {taskPoint && <Marker position={taskPoint} />}
@@ -103,7 +106,7 @@ const LiveTrackModal: React.FC<LiveTrackModalProps> = ({ task, onClose }) => {
 
         <div className="px-4 py-2 text-[11px] text-dark-400 border-t border-dark-600/50">
           {marshalLocation ? 'Marshal location is updating live.' : 'Waiting for the marshal to share their location…'}
-          <span className="ml-2">© OpenStreetMap</span>
+          <span className="ml-2">© OpenStreetMap © CARTO</span>
         </div>
       </div>
     </div>

@@ -172,3 +172,22 @@ select:focus {
 .pac-icon {
   filter: invert(1) brightness(0.7);
 }
+/* ---- Leaflet maps follow the app theme ---- */
+.leaflet-container { background: #0D0D0D; font-family: inherit; }
+[data-theme='light'] .leaflet-container,
+[data-theme='minimal'] .leaflet-container { background: #F0F2F5; }
+
+.leaflet-bar a,
+.leaflet-bar a:hover { background: rgba(18,18,18,.92) !important; color: #fff !important; border-bottom-color: rgba(255,255,255,.15) !important; }
+.leaflet-bar a:hover { background: #2a2a2a !important; }
+[data-theme='light'] .leaflet-bar a,
+[data-theme='minimal'] .leaflet-bar a { background: #fff !important; color: #1C1E21 !important; border-bottom-color: rgba(0,0,0,.12) !important; }
+[data-theme='light'] .leaflet-bar a:hover,
+[data-theme='minimal'] .leaflet-bar a:hover { background: #f3f4f6 !important; }
+
+.leaflet-control-attribution { background: rgba(13,13,13,.72) !important; color: #9CA3AF !important; font-size: 10px !important; }
+.leaflet-control-attribution a { color: inherit !important; }
+[data-theme='light'] .leaflet-control-attribution,
+[data-theme='minimal'] .leaflet-control-attribution { background: rgba(255,255,255,.85) !important; color: #4B5563 !important; }
+
+.qm-marker > div, .qm-me > div, .qm-marshal-live > div, .qm-you > div { pointer-events: auto; }
