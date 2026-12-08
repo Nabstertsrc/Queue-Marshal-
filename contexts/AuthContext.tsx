@@ -76,13 +76,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('User data not found. Please register first.');
       }
     } catch (error: any) {
+      const raw = String(error?.message || '');
       let message = 'Failed to log in. Please check your credentials.';
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+
+      if (
+        error.code === 'auth/user-not-found' ||
+        error.code === 'auth/wrong-password' ||
+        error.code === 'auth/invalid-credential' ||
+        error.code === 'auth/invalid-login-credentials' ||
+        /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/i.test(raw)
+      ) {
         message = 'Invalid email or password.';
-      } else if (error.code === 'auth/too-many-requests') {
+      } else if (/INVALID_EMAIL/i.test(raw)) {
+        message = 'That email address does not look right.';
+      } else if (error.code === 'auth/too-many-requests' || /TOO_MANY_ATTEMPTS/i.test(raw)) {
         message = 'Too many failed attempts. Please try again later.';
-      } else if (error.message) {
-        message = error.message;
+      } else if (/auth\/network-request-failed|Failed to fetch|NetworkError/i.test(raw)) {
+        message = 'No internet connection. Please check your network.';
+      } else if (raw && !raw.trim().startsWith('{')) {
+        message = raw;
       }
       throw new Error(message);
     }

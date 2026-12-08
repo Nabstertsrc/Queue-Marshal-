@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 
 declare const YocoSDK: any;
 
@@ -93,11 +92,25 @@ const PaymentPage: React.FC = () => {
         }
     };
 
-    if (!user) return null;
+    if (!user) {
+        return (
+            <div className="flex-1 bg-dark-900 flex items-center justify-center p-6">
+                <div className="max-w-md w-full bg-dark-800 border border-dark-600/50 rounded-3xl p-8 text-center">
+                    <h1 className="text-xl font-bold text-white mb-2">Sign in to top up</h1>
+                    <p className="text-dark-300 text-sm mb-6">Your wallet and payment history are tied to your account.</p>
+                    <button
+                        onClick={() => navigate('/login')}
+                        className="px-4 py-2 rounded-xl bg-primary-500 text-dark-900 font-semibold"
+                    >
+                        Go to sign in
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <PayPalScriptProvider options={{ clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || "test" }}>
-            <div className="flex-1 bg-dark-900 overflow-y-auto p-6 md:p-12">
+        <div className="flex-1 bg-dark-900 overflow-y-auto p-6 md:p-12">
                 <div className="max-w-2xl mx-auto">
                     <button
                         onClick={() => navigate(-1)}
@@ -147,53 +160,6 @@ const PaymentPage: React.FC = () => {
                                 <span>Pay with Card (SA)</span>
                             </button>
 
-                            <div className="relative py-2">
-                                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-dark-600"></div></div>
-                                <div className="relative flex justify-center text-xs uppercase"><span className="bg-dark-800 px-4 text-dark-400">Or International</span></div>
-                            </div>
-
-                            {/* PayPal Button */}
-                            <div className="rounded-2xl overflow-hidden min-h-[50px]">
-                                <PayPalButtons
-                                    style={{ layout: "vertical", shape: "pill", label: "pay" }}
-                                    createOrder={(data, actions) => {
-                                        return actions.order.create({
-                                            intent: "CAPTURE",
-                                            purchase_units: [{
-                                                amount: {
-                                                    currency_code: "USD",
-                                                    value: amount.toString()
-                                                }
-                                            }]
-                                        });
-                                    }}
-                                    onApprove={async (data, actions) => {
-                                        if (actions.order) {
-                                            const details = await actions.order.capture();
-                                            setLoading(true);
-                                            try {
-                                                const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://queue-marshal-api.onrender.com'}/api/payments/paypal/capture-order`, {
-                                                    method: 'POST',
-                                                    headers: {
-                                                        'Content-Type': 'application/json',
-                                                        'Authorization': `Bearer ${token}`
-                                                    },
-                                                    body: JSON.stringify({ orderId: details.id })
-                                                });
-                                                const result = await res.json();
-                                                if (result.success) {
-                                                    alert("PayPal Payment Successful!");
-                                                    navigate('/dashboard');
-                                                }
-                                            } catch (e) {
-                                                alert("Error syncing PayPal payment.");
-                                            } finally {
-                                                setLoading(false);
-                                            }
-                                        }
-                                    }}
-                                />
-                            </div>
                         </div>
                     </div>
 
@@ -204,7 +170,6 @@ const PaymentPage: React.FC = () => {
                     </div>
                 </div>
             </div>
-        </PayPalScriptProvider>
     );
 };
 

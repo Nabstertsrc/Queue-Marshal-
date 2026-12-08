@@ -6,61 +6,103 @@ service cloud.firestore {
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-    
+
     function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email.lower() == 'nabstertsr@gmail.com';
     }
 
     // --- Users Collection ---
     match /users/{userId} {
       allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
-      
-      // Prevent users from setting themselves as admin or changing their balance
-      // Special exception for the bootstrap admin email
-      allow create: if isAuthenticated() && isOwner(userId) && 
-                    (
-                      (!request.resource.data.diff(request.resource.data).affectedKeys().hasAny(['isAdmin', 'balance']) || 
-                       (request.resource.data.isAdmin == false && request.resource.data.balance == 0)) ||
-                      (request.auth.token.email.lower() == 'nabstertsr@gmail.com' && request.resource.data.isAdmin == true)
-                    );
-                     
-      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && 
-                    !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'balance']);
+
+      // A user may create their own profile, but nobody can bootstrap themselves
+      // as an admin or hand themselves a balance. The one exception is the
+      // verified bootstrap admin account.
+      allow create: if isAuthenticated() && isOwner(userId)
+        && (
+          !request.resource.data.keys().hasAny(['isAdmin', 'balance'])
+          || (request.resource.data.isAdmin == false && request.resource.data.balance == 0)
+          || (isBootstrapAdmin() && request.resource.data.isAdmin == true)
+        );
+
+      // Balance and admin flag are server-controlled after creation.
+      allow update: if isAuthenticated()
+        && (isOwner(userId) || isAdmin())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'balance']);
+
+      allow delete: if false;
+    }
+
+    // --- Private user data (ID numbers, banking details) ---
+    match /users/{userId}/private/{docId} {
+      allow read, write: if isOwner(userId);
     }
 
     // --- Tasks Collection ---
     match /tasks/{taskId} {
-      // Anyone authenticated can read open tasks
       allow read: if isAuthenticated();
-      
-      // Creating tasks should ideally be verified by server, but if allowed here:
-      allow create: if isAuthenticated();
-      
-      // Updates to tasks (accepting, completing) should ideally go through the Express API
-      // to ensure balance logic is handled securely. We restrict direct writes here.
-      allow update, delete: if isAuthenticated() && (resource.data.requesterId == request.auth.uid || isAdmin());
+
+      allow create: if isAuthenticated()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.status == 'open';
+
+      // Only the requester, the assigned marshal or an admin may change a task,
+      // and the price/owner can never be edited after creation.
+      allow update: if isAuthenticated()
+        && (resource.data.requesterId == request.auth.uid
+            || resource.data.marshalId == request.auth.uid
+            || isAdmin())
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['price', 'requesterId']);
+
+      allow delete: if isAuthenticated()
+        && (resource.data.requesterId == request.auth.uid || isAdmin());
     }
 
     // --- Ratings Collection ---
     match /ratings/{ratingId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated(); // Should be validated by server
+      allow create: if isAuthenticated()
+        && request.resource.data.raterId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if false;
     }
 
     // --- Audit Logs Collection ---
     match /audit_log/{logId} {
-      // Audit logs are read-only for Admins, and only written by the Server
-      allow read: if isAuthenticated() && isAdmin();
-      allow write: if false; // Only Admin SDK (Server) can write
+      allow read: if isAdmin();
+      allow write: if false; // Only the Admin SDK (server) can write
     }
-    
-    // --- Messages Collection (if exists) ---
+
+    // --- Chat messages ---
     match /messages/{messageId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated()
+        && (resource.data.senderId == request.auth.uid
+            || resource.data.receiverId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000;
+      allow update, delete: if false;
+    }
+
+    // --- Everything else is denied ---
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
