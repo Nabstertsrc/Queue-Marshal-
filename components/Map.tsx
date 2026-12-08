@@ -80,7 +80,20 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
           key={variant}
           url={TILE_URLS[variant]}
           subdomains={['a', 'b', 'c', 'd']}
-          maxZoom={20}
+          maxZoom={19}
+          eventHandlers={{
+            // OpenStreetMap occasionally rate-limits a burst of tiles; retry once.
+            tileerror: (event: any) => {
+              const tile: HTMLImageElement | undefined = event?.tile;
+              if (!tile || tile.dataset.retried === '1') return;
+              tile.dataset.retried = '1';
+              setTimeout(() => {
+                const src = tile.src;
+                tile.src = '';
+                tile.src = src;
+              }, 1200);
+            },
+          }}
         />
         <FitToTasks tasks={tasks} />
 
@@ -99,7 +112,7 @@ const Map: React.FC<MapProps> = ({ tasks, onMarkerClick, selectedTaskId }) => {
         })}
       </MapContainer>
 
-      <div className="pointer-events-none absolute bottom-2 right-2 text-[10px] text-dark-400">
+      <div className="pointer-events-none absolute bottom-2 right-2 text-[10px] text-dark-400 bg-black/30 px-1.5 py-0.5 rounded">
         © OpenStreetMap
       </div>
     </div>
