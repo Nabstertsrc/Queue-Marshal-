@@ -35,26 +35,41 @@ async function sendEmail(to, subject, text, html) {
 }
 
 // --- Firebase Admin SDK Initialization ---
-if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    try {
-        const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+// Supports either the JSON in FIREBASE_SERVICE_ACCOUNT, or a path to the JSON
+// file in FIREBASE_SERVICE_ACCOUNT_FILE (e.g. a Render secret file).
+const fs = require('fs');
 
-        // Ensure private key newlines are handled correctly (common issue with environment variables)
-        if (serviceAccount.private_key) {
-            serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
-        }
-
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
-        });
-    } catch (e) {
-        console.error("❌ CRITICAL ERROR: Failed to parse FIREBASE_SERVICE_ACCOUNT variable. Please ensure you copied the entire JSON file perfectly.");
-        console.error("Details:", e.message);
-        process.exit(1); // Crash immediately with clear error
+function loadServiceAccount() {
+    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+        return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
     }
+    if (process.env.FIREBASE_SERVICE_ACCOUNT_FILE) {
+        return JSON.parse(fs.readFileSync(process.env.FIREBASE_SERVICE_ACCOUNT_FILE, 'utf8'));
+    }
+    return null;
+}
+
+const serviceAccountConfig = (() => {
+    try {
+        return loadServiceAccount();
+    } catch (e) {
+        console.error('❌ CRITICAL ERROR: Could not read the Firebase service account.');
+        console.error('Details:', e.message);
+        process.exit(1);
+    }
+})();
+
+if (serviceAccountConfig) {
+    // Ensure private key newlines are handled correctly (common issue with environment variables)
+    if (serviceAccountConfig.private_key) {
+        serviceAccountConfig.private_key = serviceAccountConfig.private_key.replace(/\\n/g, '\n');
+    }
+
+    admin.initializeApp({
+        credential: admin.credential.cert(serviceAccountConfig)
+    });
 } else {
-    console.error("❌ CRITICAL ERROR: FIREBASE_SERVICE_ACCOUNT environment variable is MISSING in Railway.");
-    console.error("Please add the entire JSON file text as the FIREBASE_SERVICE_ACCOUNT variable.");
+    console.error('❌ CRITICAL ERROR: FIREBASE_SERVICE_ACCOUNT (or _FILE) is missing.');
     process.exit(1); // Crash immediately with clear error
 }
 
@@ -135,7 +150,10 @@ const allowedOrigins = [
     'http://localhost:3000',
     'http://localhost:5173',
     'https://profilegenius.fun',
-    'https://www.profilegenius.fun'
+    'https://www.profilegenius.fun',
+    'https://nabstertsrc.github.io',
+    'https://queuemarshal.co.za',
+    'https://www.queuemarshal.co.za'
 ];
 
 if (process.env.ALLOWED_ORIGINS) {
@@ -746,6 +764,10 @@ app.post('/api/payments/yoco/create-checkout', authenticate, paymentLimiter, asy
             return res.status(400).json({ error: 'Missing or invalid amount. Minimum R1.00 (100 cents) required.' });
         }
 
+        if (!Number.isInteger(amountInCents) || amountInCents > 1000000) {
+            return res.status(400).json({ error: 'Invalid amount. Maximum top-up is R10,000.' });
+        }
+
         // Diagnostic: Check if secret key looks valid (internal log)
         const secretKey = (process.env.YOCO_SECRET_KEY || '').trim();
         if (!secretKey || secretKey.length < 10) {
@@ -818,6 +840,12 @@ app.post('/api/payments/yoco/verify-checkout', authenticate, async (req, res) =>
         });
 
         const checkoutData = response.data;
+
+        // The checkout must belong to the caller — otherwise anyone who sees a
+        // checkout ID could credit their own wallet with someone else's payment.
+        if (!checkoutData.metadata || checkoutData.metadata.userId !== uid) {
+            return res.status(403).json({ error: 'This payment does not belong to your account.' });
+        }
 
         if (checkoutData.status === 'paid' || checkoutData.status === 'completed' || checkoutData.status === 'successful') {
             // Check if already processed
