@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.nabstertsr.queuemarshal',
+  appId: 'za.co.nabstertsrc.queuemarshal',
   appName: 'Queue-Marshal',
   webDir: 'dist'
 };
