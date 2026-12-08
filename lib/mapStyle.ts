@@ -2,114 +2,185 @@ import type { StyleSpecification } from 'maplibre-gl';
 
 export type MapVariant = 'dark' | 'light';
 
-const STYLE_URLS: Record<MapVariant, string> = {
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-  light: 'https://tiles.openfreemap.org/styles/liberty',
-};
-
 /**
- * Black + lime ("Queue Marshal") palette, applied on top of the free
- * OpenFreeMap vector style. Google Maps needs a billing account; these vector
- * tiles are free and let us colour every feature to match the app theme.
+ * A hand-built "Queue Marshal" map style (black + lime) on top of the free
+ * VersaTiles vector tiles, which send permissive CORS headers and need no key.
  */
-const PALETTES = {
+const TILES = 'https://tiles.versatiles.org/tiles/osm-vector/{z}/{x}/{y}';
+
+const PALETTE = {
   dark: {
     background: '#070A08',
+    land: '#0C110E',
     water: '#04120B',
-    residential: '#0F1512',
-    park: '#0E1A12',
-    wood: '#0B1710',
     building: '#141C17',
-    roadMotorway: '#00D26A',
-    roadMotorwayCasing: '#044B2B',
+    buildingLine: '#1B2620',
+    roadCasing: '#0A1510',
+    roadMinor: '#22352A',
     roadPrimary: '#00A855',
-    roadMinor: '#263A30',
-    roadPath: '#1E2C25',
-    rail: '#1B2620',
-    label: '#8FA79A',
+    roadMotorway: '#00D26A',
+    label: '#9DB8A8',
     labelHalo: '#070A08',
-    boundary: '#2A3B31',
   },
   light: {
-    background: '#F0F2F5',
+    background: '#F3F5F7',
+    land: '#EDF1F4',
     water: '#BFDBFE',
-    residential: '#E8EDF2',
-    park: '#DCFCE7',
-    wood: '#D1FAE5',
     building: '#E2E8F0',
-    roadMotorway: '#00A855',
-    roadMotorwayCasing: '#FFFFFF',
-    roadPrimary: '#059669',
-    roadMinor: '#CBD5E1',
-    roadPath: '#E2E8F0',
-    rail: '#CBD5E1',
+    buildingLine: '#CBD5E1',
+    roadCasing: '#FFFFFF',
+    roadMinor: '#FFFFFF',
+    roadPrimary: '#00A855',
+    roadMotorway: '#00C853',
     label: '#374151',
     labelHalo: '#FFFFFF',
-    boundary: '#CBD5E1',
   },
 } as const;
 
-const cache: Partial<Record<MapVariant, Promise<StyleSpecification>>> = {};
+const nameField = ['coalesce', ['get', 'name:en'], ['get', 'name']] as any;
 
-const recolor = (style: StyleSpecification, variant: MapVariant): StyleSpecification => {
-  const p = PALETTES[variant];
+const highwayFilter = (kinds: string[]) => ['in', ['get', 'kind'], ['literal', kinds]] as any;
 
-  const layers = (style.layers || []).map((layer: any) => {
-    const id = String(layer.id || '').toLowerCase();
-    const paint: Record<string, unknown> = { ...(layer.paint || {}) };
+export const buildMapStyle = (variant: MapVariant): StyleSpecification => {
+  const p = PALETTE[variant];
 
-    if (layer.type === 'background') {
-      paint['background-color'] = p.background;
-    } else if (layer.type === 'fill') {
-      if (id.includes('water')) paint['fill-color'] = p.water;
-      else if (id.includes('building')) paint['fill-color'] = p.building;
-      else if (id.includes('park')) paint['fill-color'] = p.park;
-      else if (id.includes('wood') || id.includes('grass')) paint['fill-color'] = p.wood;
-      else if (id.includes('residential') || id.includes('landuse')) paint['fill-color'] = p.residential;
-      if (layer.paint?.['fill-outline-color'] !== undefined) paint['fill-outline-color'] = p.boundary;
-    } else if (layer.type === 'line') {
-      if (id.includes('motorway') || id.includes('trunk')) {
-        if (id.includes('casing')) paint['line-color'] = p.roadMotorwayCasing;
-        else paint['line-color'] = p.roadMotorway;
-      } else if (id.includes('highway_major') || id.includes('primary')) {
-        paint['line-color'] = p.roadPrimary;
-      } else if (id.includes('rail')) {
-        paint['line-color'] = p.rail;
-      } else if (id.includes('path') || id.includes('track') || id.includes('waterway')) {
-        paint['line-color'] = id.includes('waterway') ? p.water : p.roadPath;
-      } else if (id.includes('boundary') || id.includes('admin')) {
-        paint['line-color'] = p.boundary;
-      } else {
-        paint['line-color'] = p.roadMinor;
-      }
-    } else if (layer.type === 'symbol') {
-      paint['text-color'] = p.label;
-      paint['text-halo-color'] = p.labelHalo;
-      if (paint['text-halo-width'] === undefined) paint['text-halo-width'] = 1.2;
-    }
-
-    return { ...layer, paint };
-  });
-
-  // Hide the noisy POI/transit icon layers so the map stays clean.
-  const filtered = layers.filter((l: any) => {
-    const id = String(l.id || '').toLowerCase();
-    return !id.includes('poi') && !id.includes('transit') && !id.includes('airport');
-  });
-
-  return { ...style, layers: filtered } as StyleSpecification;
-};
-
-export const loadMapStyle = (variant: MapVariant): Promise<StyleSpecification> => {
-  if (!cache[variant]) {
-    cache[variant] = fetch(STYLE_URLS[variant])
-      .then((res) => res.json())
-      .then((style) => recolor(style, variant))
-      .catch((error) => {
-        // Fall back to the raw style so the map still renders.
-        console.warn('Map style could not be recoloured:', error);
-        return fetch(STYLE_URLS[variant]).then((res) => res.json());
-      });
-  }
-  return cache[variant] as Promise<StyleSpecification>;
+  return {
+    version: 8,
+    name: `queue-marshal-${variant}`,
+    glyphs: 'https://tiles.versatiles.org/assets/glyphs/{fontstack}/{range}.pbf',
+    sources: {
+      osm: {
+        type: 'vector',
+        tiles: [TILES],
+        minzoom: 0,
+        maxzoom: 14,
+        attribution: '© OpenStreetMap contributors',
+      },
+    },
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': p.background } },
+      {
+        id: 'land',
+        type: 'fill',
+        source: 'osm',
+        'source-layer': 'land',
+        paint: { 'fill-color': p.land, 'fill-opacity': 0.6 },
+      },
+      {
+        id: 'water',
+        type: 'fill',
+        source: 'osm',
+        'source-layer': 'water_polygons',
+        paint: { 'fill-color': p.water },
+      },
+      {
+        id: 'buildings',
+        type: 'fill',
+        source: 'osm',
+        'source-layer': 'buildings',
+        minzoom: 13,
+        paint: {
+          'fill-color': p.building,
+          'fill-outline-color': p.buildingLine,
+          'fill-opacity': 0.9,
+        },
+      },
+      {
+        id: 'road-casing',
+        type: 'line',
+        source: 'osm',
+        'source-layer': 'streets',
+        filter: highwayFilter(['motorway', 'trunk', 'primary', 'secondary']),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': p.roadCasing, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 16, 12] },
+      },
+      {
+        id: 'road-motorway',
+        type: 'line',
+        source: 'osm',
+        'source-layer': 'streets',
+        filter: highwayFilter(['motorway', 'trunk']),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': p.roadMotorway,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 16, 7],
+          'line-opacity': 0.95,
+        },
+      },
+      {
+        id: 'road-primary',
+        type: 'line',
+        source: 'osm',
+        'source-layer': 'streets',
+        filter: highwayFilter(['primary', 'secondary', 'tertiary']),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': p.roadPrimary,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 4],
+          'line-opacity': 0.85,
+        },
+      },
+      {
+        id: 'road-minor',
+        type: 'line',
+        source: 'osm',
+        'source-layer': 'streets',
+        filter: highwayFilter(['minor', 'residential', 'service', 'unclassified', 'living_street', 'pedestrian']),
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': p.roadMinor,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 18, 2.4],
+          'line-opacity': 0.9,
+        },
+      },
+      {
+        id: 'road-paths',
+        type: 'line',
+        source: 'osm',
+        'source-layer': 'streets',
+        filter: highwayFilter(['path', 'track', 'footway', 'cycleway', 'steps']),
+        paint: {
+          'line-color': p.roadMinor,
+          'line-width': 0.6,
+          'line-opacity': 0.5,
+          'line-dasharray': [2, 2],
+        },
+      },
+      {
+        id: 'street-labels',
+        type: 'symbol',
+        source: 'osm',
+        'source-layer': 'street_labels',
+        minzoom: 13,
+        layout: {
+          'text-field': nameField,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 18, 13],
+          'symbol-placement': 'line',
+          'text-font': ['noto_sans_regular'],
+        },
+        paint: {
+          'text-color': p.label,
+          'text-halo-color': p.labelHalo,
+          'text-halo-width': 1.4,
+        },
+      },
+      {
+        id: 'place-labels',
+        type: 'symbol',
+        source: 'osm',
+        'source-layer': 'place_labels',
+        layout: {
+          'text-field': nameField,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 12, 15, 16, 18],
+          'text-font': ['noto_sans_regular'],
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': p.label,
+          'text-halo-color': p.labelHalo,
+          'text-halo-width': 1.6,
+        },
+      },
+    ],
+  } as StyleSpecification;
 };
