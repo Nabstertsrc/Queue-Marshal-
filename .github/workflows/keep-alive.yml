@@ -1,0 +1,40 @@
+name: Keep the API awake
+
+# Render's free web instances sleep after ~15 minutes without traffic, which
+# makes the first payment after a quiet period wait ~50s. This pings the API
+# every 5 minutes so it stays warm.
+#
+# GitHub may delay scheduled runs during busy periods, so the API uses a 5
+# minute cadence to leave headroom before Render's 15 minute idle timer.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-api-awake
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the Queue Marshal API
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 90 https://queue-marshal-api.onrender.com/api/health || true)
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "API did not answer with 200 after 3 attempts"
+          exit 1
