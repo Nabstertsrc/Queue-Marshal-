@@ -63,11 +63,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return; // onAuthStateChanged will set the user
         }
 
-        // For non-admin roles, check role match
-        if (userData.role !== role) {
-          await auth.signOut();
-          throw new Error(`This account is registered as a ${userData.role}, not a ${role}.`);
-        }
+        // The account's stored role is authoritative. The picker on the login
+        // screen is only a convenience, so a mismatch simply signs the user in
+        // with the role they registered with (e.g. a requester account choosing
+        // the marshal tab). Admin access stays restricted to the admin email.
+        // (userData is read by onAuthStateChanged, which sets the real user.)
 
         // onAuthStateChanged listener handles setting user state
         return;
