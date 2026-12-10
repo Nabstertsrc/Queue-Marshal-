@@ -60,7 +60,7 @@ const PrivacyPage: React.FC = () => {
                     <section className="space-y-4">
                         <h2 className="text-2xl font-bold text-white">5. Your Rights</h2>
                         <p className="text-dark-200 leading-relaxed">
-                            You may request a copy of your data or ask for the deletion of your account at any time by contacting us at support@profilegenius.fun.
+                            You may request a copy of your data or ask for the deletion of your account at any time by contacting us at nabstertsr@gmail.com.
                         </p>
                     </section>
                 </div>

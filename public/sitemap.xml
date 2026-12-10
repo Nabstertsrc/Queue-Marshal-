@@ -2,29 +2,32 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://queuemarshal.co.za/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://queuemarshal.co.za/#/faq</loc>
+    <loc>https://queuemarshal.co.za/stand-in-queue.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://queuemarshal.co.za/faq.html</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://queuemarshal.co.za/#/privacy</loc>
+    <loc>https://queuemarshal.co.za/privacy.html</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://queuemarshal.co.za/#/terms</loc>
+    <loc>https://queuemarshal.co.za/terms.html</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://nabstertsrc.github.io/queue-marshal-legal/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.4</priority>
   </url>
 </urlset>

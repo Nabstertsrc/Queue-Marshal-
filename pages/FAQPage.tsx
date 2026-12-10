@@ -82,7 +82,7 @@ const FAQPage: React.FC = () => {
                     <div className="mt-16 p-8 bg-primary/5 rounded-3xl border border-primary/20 text-center space-y-4">
                         <h3 className="text-2xl font-bold text-white">Still have questions?</h3>
                         <p className="text-dark-200">We're here to help you get your time back. Contact our support team for any further assistance.</p>
-                        <a href="mailto:support@profilegenius.fun" className="inline-block px-8 py-3 bg-primary text-dark-900 font-bold rounded-xl hover:bg-primary-400 transition-colors">
+                        <a href="mailto:nabstertsr@gmail.com" className="inline-block px-8 py-3 bg-primary text-dark-900 font-bold rounded-xl hover:bg-primary-400 transition-colors">
                             Contact Support
                         </a>
                     </div>
