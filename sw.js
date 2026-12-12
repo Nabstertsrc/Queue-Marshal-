@@ -1,6 +1,6 @@
 /* Queue Marshal service worker — makes the app installable and usable offline
    for the shell. It never caches API, Firebase or Yoco traffic. */
-const CACHE = 'qm-shell-v1';
+const CACHE = 'qm-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.jpg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
