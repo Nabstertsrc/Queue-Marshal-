@@ -93,7 +93,7 @@ const RegisterPage: React.FC = () => {
         <>
             <AnimatedBackground />
             <div
-                className="min-h-screen bg-transparent flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8"
+                className="min-h-[100dvh] bg-transparent flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8"
                 style={{
                     paddingTop: 'calc(env(safe-area-inset-top, 0px) + 32px)',
                     paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)'
