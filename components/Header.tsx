@@ -38,7 +38,10 @@ const Header: React.FC = () => {
   }, []);
 
   return (
-    <header className="bg-dark-900 border-b border-dark-600/50 w-full sticky top-0 z-50">
+    <header
+      className="bg-dark-900 border-b border-dark-600/50 w-full sticky top-0 z-50"
+      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Logo + Nav */}

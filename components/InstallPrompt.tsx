@@ -28,28 +28,50 @@ const InstallPrompt: React.FC = () => {
   const [ios, setIos] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
+  // Never cover the sign-in / sign-up flow: those screens have their primary
+  // buttons at the bottom of the viewport and an overlay there blocks them.
+  const isAuthRoute = (): boolean => /^#\/(login|register|reset-password)/.test(window.location.hash || '');
+
   useEffect(() => {
     if (isStandalone()) return;
     if (localStorage.getItem(STORAGE_KEY) === '1') return;
+    if (isAuthRoute()) return;
 
     const iosDevice = isIos();
     setIos(iosDevice);
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const onHashChange = () => {
+      if (isAuthRoute()) setVisible(false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+
     if (iosDevice) {
-      setVisible(true);
-      return;
+      // Give the page a moment to settle so the prompt does not hide content
+      // the user is reading or the buttons at the top of the fold.
+      timer = setTimeout(() => {
+        if (!isAuthRoute()) setVisible(true);
+      }, 3000);
+      return () => {
+        if (timer) clearTimeout(timer);
+        window.removeEventListener('hashchange', onHashChange);
+      };
     }
 
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
       setDeferredPrompt(event);
-      setVisible(true);
+      if (!isAuthRoute()) setVisible(true);
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
 
     // If the browser never fires the event (Safari desktop, Firefox), stay quiet.
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
 
   const dismiss = () => {

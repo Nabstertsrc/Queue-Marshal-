@@ -16,15 +16,22 @@ const LandingPage: React.FC = () => {
         <div className="min-h-screen bg-dark-900 text-white selection:bg-primary/30 scroll-smooth overflow-x-hidden">
             <AnimatedBackground />
 
-            {/* Navbar */}
-            <nav className="fixed top-0 w-full z-50 bg-dark-900/80 backdrop-blur-xl border-b border-dark-600/50 px-6 py-4 flex justify-between items-center transition-all duration-300">
-                <div className="flex items-center space-x-2 group cursor-pointer" onClick={() => navigate('/')}>
-                    <LogoIcon className="h-8 w-8 sm:h-9 sm:w-9 transition-transform group-hover:scale-110" />
-                    <span className="text-xl sm:text-2xl font-bold tracking-tight text-white">Queue-Marshal</span>
+            {/* Navbar — padded for the iOS status bar / notch in standalone mode */}
+            <nav
+                className="fixed top-0 w-full z-50 bg-dark-900/80 backdrop-blur-xl border-b border-dark-600/50 py-3 sm:py-4 flex justify-between items-center gap-2 transition-all duration-300"
+                style={{
+                    paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+                    paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 16px)',
+                    paddingRight: 'calc(env(safe-area-inset-right, 0px) + 16px)'
+                }}
+            >
+                <div className="flex items-center space-x-2 group cursor-pointer min-w-0" onClick={() => navigate('/')}>
+                    <LogoIcon className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 transition-transform group-hover:scale-110" />
+                    <span className="text-lg sm:text-2xl font-bold tracking-tight text-white whitespace-nowrap hidden min-[360px]:inline">Queue-Marshal</span>
                 </div>
-                <div className="flex items-center space-x-4 sm:space-x-6">
-                    <Link to="/login" className="text-sm font-medium text-dark-200 hover:text-primary transition-colors">Log In</Link>
-                    <Link to="/register" className="px-5 py-2.5 bg-primary text-dark-900 text-sm font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-400 hover:scale-105 active:scale-95 transition-all">Sign Up</Link>
+                <div className="flex items-center space-x-3 sm:space-x-6 shrink-0">
+                    <Link to="/login" className="text-sm font-medium text-dark-200 hover:text-primary transition-colors whitespace-nowrap">Log In</Link>
+                    <Link to="/register" className="px-3.5 sm:px-5 py-2.5 bg-primary text-dark-900 text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary-400 hover:scale-105 active:scale-95 transition-all whitespace-nowrap">Sign Up</Link>
                 </div>
             </nav>
 
