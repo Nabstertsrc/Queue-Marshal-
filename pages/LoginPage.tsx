@@ -45,7 +45,13 @@ const LoginPage: React.FC = () => {
   return (
     <>
       <AnimatedBackground />
-      <div className="min-h-screen bg-transparent flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div
+        className="min-h-screen bg-transparent flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8"
+        style={{
+          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 32px)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)'
+        }}
+      >
         <div className="sm:mx-auto sm:w-full sm:max-w-md animate-slide-up">
           <div className="flex justify-center">
             <LogoIcon className="h-12 w-auto sm:h-14" />
