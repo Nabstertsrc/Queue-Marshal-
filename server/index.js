@@ -1187,7 +1187,7 @@ const aiKeyCache = { data: null, at: 0 };
 async function getProviderKey(provider) {
     // The server-only Firestore store wins so a rotated key can be updated
     // without touching the hosting dashboard. Env vars remain the fallback.
-    if (!aiKeyCache.data || Date.now() - aiKeyCache.at > 5 * 60 * 1000) {
+    if (!aiKeyCache.data || Date.now() - aiKeyCache.at > 60 * 1000) {
         try {
             const snap = await db.collection('config').doc('ai_keys').get();
             aiKeyCache.data = snap.exists ? snap.data() : {};
