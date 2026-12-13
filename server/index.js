@@ -1181,6 +1181,26 @@ const AI_PROVIDERS = {
     gemini: { base: 'https://generativelanguage.googleapis.com', keyEnv: 'GEMINI_API_KEY', auth: 'query' }
 };
 
+// Keys can be provided as env vars or stored in Firestore (config/ai_keys),
+// which is server-only and never exposed to client apps.
+const aiKeyCache = { data: null, at: 0 };
+async function getProviderKey(provider) {
+    if (process.env[provider.keyEnv]) return process.env[provider.keyEnv];
+    if (!aiKeyCache.data || Date.now() - aiKeyCache.at > 5 * 60 * 1000) {
+        try {
+            const snap = await db.collection('config').doc('ai_keys').get();
+            aiKeyCache.data = snap.exists ? snap.data() : {};
+            aiKeyCache.at = Date.now();
+        } catch (error) {
+            console.error('AI key lookup failed:', error.message);
+            aiKeyCache.data = {};
+            aiKeyCache.at = Date.now();
+        }
+    }
+    const name = provider.keyEnv.replace(/_API_KEY$/, '').toLowerCase();
+    return aiKeyCache.data ? aiKeyCache.data[name] : null;
+}
+
 const aiLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 60,
@@ -1196,7 +1216,7 @@ app.all('/api/ai/:provider/*', aiLimiter, async (req, res) => {
         return res.status(404).json({ error: 'Unknown AI provider.' });
     }
 
-    const key = process.env[provider.keyEnv];
+    const key = await getProviderKey(provider);
     if (!key) {
         return res.status(503).json({ error: 'AI provider is not configured yet.' });
     }
