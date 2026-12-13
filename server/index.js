@@ -184,7 +184,7 @@ app.use(cors({
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Api-Key', 'x-api-key'],
     optionsSuccessStatus: 200
 }));
 
@@ -195,7 +195,10 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false,
 }));
 
-app.use(express.json({ limit: '10kb' })); // Limit body size
+// AI proxy bodies can be large (documents/images) — keep the rest small.
+const jsonSmall = express.json({ limit: '10kb' });
+const jsonAI = express.json({ limit: '8mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/ai') ? jsonAI : jsonSmall)(req, res, next));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -204,7 +207,7 @@ const limiter = rateLimit({
     message: { error: 'Too many requests, please try again later.' },
     standardHeaders: true,
     legacyHeaders: false,
-    skip: (req) => req.method === 'OPTIONS', // SKIP preflight requests!
+    skip: (req) => req.method === 'OPTIONS' || req.path.startsWith('/api/ai'), // AI has its own limiter
 });
 app.use('/api/', limiter);
 
@@ -1168,6 +1171,78 @@ app.post('/api/notifications/chat', authenticate, rateLimit({ windowMs: 1 * 60 *
 app.use((err, req, res, next) => {
     console.error('Unhandled error:', err);
     res.status(500).json({ error: 'An unexpected error occurred.' });
+});
+
+// --- AI proxy: provider keys live only on the server (never in client apps) ---
+const AI_PROVIDERS = {
+    openai: { base: 'https://api.openai.com', keyEnv: 'OPENAI_API_KEY', auth: 'bearer' },
+    xai: { base: 'https://api.x.ai', keyEnv: 'XAI_API_KEY', auth: 'bearer' },
+    deepseek: { base: 'https://api.deepseek.com', keyEnv: 'DEEPSEEK_API_KEY', auth: 'bearer' },
+    gemini: { base: 'https://generativelanguage.googleapis.com', keyEnv: 'GEMINI_API_KEY', auth: 'query' }
+};
+
+const aiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    message: { error: 'Too many AI requests. Slow down and try again shortly.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.method === 'OPTIONS',
+});
+
+app.all('/api/ai/:provider/*', aiLimiter, async (req, res) => {
+    const provider = AI_PROVIDERS[req.params.provider];
+    if (!provider) {
+        return res.status(404).json({ error: 'Unknown AI provider.' });
+    }
+
+    const key = process.env[provider.keyEnv];
+    if (!key) {
+        return res.status(503).json({ error: 'AI provider is not configured yet.' });
+    }
+
+    const tail = String(req.params[0] || '').replace(/^\/+/, '');
+    // Only OpenAPI-style paths are allowed through this proxy.
+    if (!/^(v1|v1beta|v1alpha)\//.test(tail)) {
+        return res.status(400).json({ error: 'Unsupported AI path.' });
+    }
+
+    const target = new URL(`${provider.base}/${tail}`);
+    for (const [k, v] of Object.entries(req.query || {})) {
+        if (k.toLowerCase() === 'key') continue; // never accept a client-supplied key
+        target.searchParams.set(k, String(v));
+    }
+    if (provider.auth === 'query') {
+        target.searchParams.set('key', key);
+    }
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (provider.auth === 'bearer') {
+        headers.Authorization = `Bearer ${key}`;
+    }
+
+    try {
+        const upstream = await fetch(target, {
+            method: req.method,
+            headers,
+            body: ['GET', 'HEAD'].includes(req.method) ? undefined : JSON.stringify(req.body ?? {}),
+        });
+
+        res.status(upstream.status);
+        res.set('Content-Type', upstream.headers.get('content-type') || 'application/json');
+        res.set('Cache-Control', 'no-store');
+
+        if (upstream.body && (upstream.headers.get('content-type') || '').includes('text/event-stream')) {
+            const { Readable } = require('stream');
+            Readable.fromWeb(upstream.body).pipe(res);
+        } else {
+            const buffer = Buffer.from(await upstream.arrayBuffer());
+            res.send(buffer);
+        }
+    } catch (error) {
+        console.error('AI proxy error:', error.message);
+        res.status(502).json({ error: 'AI provider request failed.' });
+    }
 });
 
 // --- 404 Handler ---
