@@ -1185,7 +1185,8 @@ const AI_PROVIDERS = {
 // which is server-only and never exposed to client apps.
 const aiKeyCache = { data: null, at: 0 };
 async function getProviderKey(provider) {
-    if (process.env[provider.keyEnv]) return process.env[provider.keyEnv];
+    // The server-only Firestore store wins so a rotated key can be updated
+    // without touching the hosting dashboard. Env vars remain the fallback.
     if (!aiKeyCache.data || Date.now() - aiKeyCache.at > 5 * 60 * 1000) {
         try {
             const snap = await db.collection('config').doc('ai_keys').get();
@@ -1198,7 +1199,8 @@ async function getProviderKey(provider) {
         }
     }
     const name = provider.keyEnv.replace(/_API_KEY$/, '').toLowerCase();
-    return aiKeyCache.data ? aiKeyCache.data[name] : null;
+    const stored = aiKeyCache.data ? aiKeyCache.data[name] : null;
+    return stored || process.env[provider.keyEnv] || null;
 }
 
 const aiLimiter = rateLimit({
